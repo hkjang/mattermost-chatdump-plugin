@@ -1,7 +1,12 @@
 bin/
 dist/
+build/bin/
+webapp/node_modules/
+webapp/dist/
 webapp/src/manifest.ts
 server/manifest.go
+.gocache/
+.gopath/
 
 # Mac
 .DS_Store

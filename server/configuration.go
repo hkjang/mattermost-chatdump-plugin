@@ -2,6 +2,7 @@ package main
 
 import (
 	"reflect"
+	"strings"
 
 	"github.com/pkg/errors"
 )
@@ -17,7 +18,21 @@ import (
 //
 // If you add non-reference types to your configuration struct, be sure to rewrite Clone as a deep
 // copy appropriate for your types.
-type configuration struct{}
+type configuration struct {
+	EnableExport   *bool  `json:"EnableExport"`
+	MaxWeeks       int    `json:"MaxWeeks"`
+	DefaultWeeks   int    `json:"DefaultWeeks"`
+	AllowedFormats string `json:"AllowedFormats"`
+	DefaultFormat  string `json:"DefaultFormat"`
+}
+
+type exportSettings struct {
+	Enabled        bool     `json:"enabled"`
+	MaxWeeks       int      `json:"max_weeks"`
+	DefaultWeeks   int      `json:"default_weeks"`
+	AllowedFormats []string `json:"allowed_formats"`
+	DefaultFormat  string   `json:"default_format"`
+}
 
 // Clone shallow copies the configuration. Your implementation may require a deep copy if
 // your configuration has reference types.
@@ -79,4 +94,87 @@ func (p *Plugin) OnConfigurationChange() error {
 	p.setConfiguration(configuration)
 
 	return nil
+}
+
+func (c *configuration) exportSettings() exportSettings {
+	enabled := true
+	if c.EnableExport != nil {
+		enabled = *c.EnableExport
+	}
+
+	maxWeeks := c.MaxWeeks
+	if maxWeeks < 1 {
+		maxWeeks = 12
+	}
+
+	defaultWeeks := c.DefaultWeeks
+	if defaultWeeks < 1 {
+		defaultWeeks = 4
+	}
+	if defaultWeeks > maxWeeks {
+		defaultWeeks = maxWeeks
+	}
+
+	allowedFormats := parseAllowedFormats(c.AllowedFormats)
+	defaultFormat := normalizeExportFormat(c.DefaultFormat)
+	if defaultFormat == "" {
+		defaultFormat = "json"
+	}
+	if !containsFormat(allowedFormats, defaultFormat) {
+		defaultFormat = allowedFormats[0]
+	}
+
+	return exportSettings{
+		Enabled:        enabled,
+		MaxWeeks:       maxWeeks,
+		DefaultWeeks:   defaultWeeks,
+		AllowedFormats: allowedFormats,
+		DefaultFormat:  defaultFormat,
+	}
+}
+
+func parseAllowedFormats(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return []string{"txt", "json", "csv"}
+	}
+
+	allowed := make([]string, 0, 3)
+	seen := map[string]struct{}{}
+	for _, token := range strings.Split(raw, ",") {
+		format := normalizeExportFormat(token)
+		if format == "" {
+			continue
+		}
+		if _, ok := seen[format]; ok {
+			continue
+		}
+		seen[format] = struct{}{}
+		allowed = append(allowed, format)
+	}
+
+	if len(allowed) == 0 {
+		return []string{"txt", "json", "csv"}
+	}
+
+	return allowed
+}
+
+func normalizeExportFormat(raw string) string {
+	format := strings.TrimPrefix(strings.ToLower(strings.TrimSpace(raw)), ".")
+	switch format {
+	case "txt", "json", "csv":
+		return format
+	default:
+		return ""
+	}
+}
+
+func containsFormat(formats []string, target string) bool {
+	for _, format := range formats {
+		if format == target {
+			return true
+		}
+	}
+
+	return false
 }

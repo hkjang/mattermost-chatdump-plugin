@@ -17,12 +17,14 @@ func (p *Plugin) initRouter() *mux.Router {
 	apiRouter := router.PathPrefix("/api/v1").Subrouter()
 
 	apiRouter.HandleFunc("/hello", p.HelloWorld).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/export/settings", p.HandleExportSettings).Methods(http.MethodGet)
+	apiRouter.HandleFunc("/export/download", p.HandleExportDownload).Methods(http.MethodGet)
 
 	return router
 }
 
 // ServeHTTP demonstrates a plugin that handles HTTP requests by greeting the world.
-// The root URL is currently <siteUrl>/plugins/com.mattermost.plugin-starter-template/api/v1/. Replace com.mattermost.plugin-starter-template with the plugin ID.
+// The root URL is currently <siteUrl>/plugins/com.hkjang.mattermost-chatdump-plugin/api/v1/. Replace com.hkjang.mattermost-chatdump-plugin with the plugin ID.
 func (p *Plugin) ServeHTTP(c *plugin.Context, w http.ResponseWriter, r *http.Request) {
 	p.router.ServeHTTP(w, r)
 }

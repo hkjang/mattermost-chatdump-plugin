@@ -260,6 +260,9 @@ endif
 ifneq ($(HAS_SERVER),)
 	mkdir -p dist/$(PLUGIN_ID)/server
 	cp -r server/dist dist/$(PLUGIN_ID)/server/
+ifneq ($(OS),Windows_NT)
+	find dist/$(PLUGIN_ID)/server/dist -type f -name 'plugin-*' -exec chmod 755 {} \;
+endif
 endif
 ifneq ($(HAS_WEBAPP),)
 	mkdir -p dist/$(PLUGIN_ID)/webapp
@@ -276,9 +279,9 @@ endif
 ## Builds and bundles the plugin.
 .PHONY: dist
 dist: apply server webapp bundle
-ifeq ($(PLUGIN_ID),com.mattermost.plugin-starter-template)
+ifeq ($(PLUGIN_ID),com.hkjang.mattermost-chatdump-plugin)
 	$(warning WARNING)
-	$(warning You are building with the default plugin ID "com.mattermost.plugin-starter-template".)
+	$(warning You are building with the repository plugin ID "com.hkjang.mattermost-chatdump-plugin".)
 	$(warning Consider editing plugin.json to configure your project with a unique plugin ID.)
 endif
 
@@ -436,5 +439,5 @@ help:
 mock:
 ifneq ($(HAS_SERVER),)
 	go install go.uber.org/mock/mockgen@v0.6.0
-	mockgen -destination=server/command/mocks/mock_commands.go -package=mocks github.com/mattermost/mattermost-plugin-starter-template/server/command Command
+	mockgen -destination=server/command/mocks/mock_commands.go -package=mocks github.com/hkjang/mattermost-chatdump-plugin/server/command Command
 endif
